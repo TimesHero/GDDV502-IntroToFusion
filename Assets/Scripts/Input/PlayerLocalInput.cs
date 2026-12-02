@@ -39,7 +39,11 @@ public class PlayerLocalInput : MonoBehaviour
         if(kbd.spaceKey.isPressed)
             bufferedInput.Buttons.Set(PlayerAction.Jump, true);
 
-            ReadMouse();
+        if(kbd.rKey.isPressed)
+            bufferedInput.Buttons.Set(PlayerAction.Reload, true);
+
+        ReadMouse();
+
     }
 
     private void ReadMouse()
