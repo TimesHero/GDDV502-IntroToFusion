@@ -1,0 +1,86 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerLocalInput : MonoBehaviour
+{
+    [SerializeField] private Camera aimCamera;
+
+    private PlayerNetworkInput bufferedInput;
+    private bool resetButtons = false;
+
+    private readonly Plane aimPlane =
+        new (Vector3.forward, Vector3.zero);
+    private readonly Rect statusRect = 
+        new (0, 0, 400, 24); 
+
+    void Update()
+    {
+        if (resetButtons)
+        {
+            bufferedInput.Buttons = default;
+            resetButtons = false;
+        }
+        Keyboard kbd = Keyboard.current;
+        if (!Application.isFocused || kbd == null)
+        {
+            bufferedInput = default;
+            return;
+        }
+        float moveX = 0f;
+
+        if (kbd.aKey.isPressed || kbd.leftArrowKey.isPressed)
+            moveX = -1f;
+
+        if (kbd.dKey.isPressed || kbd.rightArrowKey.isPressed)
+            moveX = 1f;
+
+        bufferedInput.MoveX = moveX;
+
+        if(kbd.spaceKey.isPressed)
+            bufferedInput.Buttons.Set(PlayerAction.Jump, true);
+
+            ReadMouse();
+    }
+
+    private void ReadMouse()
+    {
+        bufferedInput.AimValid = false;
+        Mouse mouse = Mouse.current;
+
+        if (mouse == null || aimCamera == null)
+        {
+            bufferedInput.Buttons.Set(PlayerAction.Shoot, false);
+            return;
+        }
+
+        Vector2 screenPos = mouse.position.ReadValue();
+        Vector2 screenRect = new (screenPos.x, Screen.height - screenPos.y);
+
+        if (!aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect))
+        {
+            bufferedInput.Buttons.Set(PlayerAction.Shoot, false);
+        }
+
+        Ray mouseRay = aimCamera.ScreenPointToRay(screenPos);
+
+        if(!aimPlane.Raycast(mouseRay, out float distance))
+        {
+            bufferedInput.Buttons.Set(PlayerAction.Shoot, false);
+            return;
+        }
+
+        bufferedInput.AimValid = true;
+        bufferedInput.AimWorldPosition = mouseRay.GetPoint(distance);
+
+        if(mouse.leftButton.isPressed)
+        {
+            bufferedInput.Buttons.Set(PlayerAction.Shoot, true);
+        }
+    }
+
+    public PlayerNetworkInput ReadInput()
+    {
+        resetButtons = true;
+        return Application.isFocused ? bufferedInput : default;
+    }
+}
