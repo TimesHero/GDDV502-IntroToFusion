@@ -4,7 +4,8 @@ using UnityEngine;
 public enum PlayerAction
 {
     Jump = 0,
-    Shoot = 1
+    Shoot = 1,
+    Reload = 2
 }
 
 public struct PlayerNetworkInput : INetworkInput
