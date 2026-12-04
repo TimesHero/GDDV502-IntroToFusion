@@ -22,6 +22,7 @@ public class PlayerMovement : NetworkBehaviour
     {
         body2D = GetComponent<Rigidbody2D>();
         hitbox = GetComponent<BoxCollider2D>();
+        health = GetComponent<PlayerHealth>();
     }
 
     public override void FixedUpdateNetwork()
@@ -33,6 +34,15 @@ public class PlayerMovement : NetworkBehaviour
             PlayerAction.Jump);
 
         PreviousButtons = networkInput.Buttons;
+
+        // Dead, waiting for the match, or match over: stop sideways movement and skip input.
+        if (!health.CanAct)
+        {
+            Vector2 stopped = body2D.linearVelocity;
+            stopped.x = 0f;
+            body2D.linearVelocity = stopped;
+            return;
+        }
 
         Vector2 linearVelocity = body2D.linearVelocity;
 

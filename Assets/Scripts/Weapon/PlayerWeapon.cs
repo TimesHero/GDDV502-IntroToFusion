@@ -29,7 +29,7 @@ public class PlayerWeapon : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
-        if (health.IsDead) return;
+        if (!health.CanAct) return;
 
         if (!GetInput(out PlayerNetworkInput input)) return;
 
@@ -60,6 +60,13 @@ public class PlayerWeapon : NetworkBehaviour
     public override void Render()
     {
         weaponPivot.localRotation = Quaternion.Euler(0, 0, AimDegrees);
+    }
+
+    public void ResetForMatch()
+    {
+        if(!HasStateAuthority) return;
+
+        FireCooldown = TickTimer.None;
     }
 
     private void FireShot(Vector2 direction)
@@ -109,7 +116,7 @@ public class PlayerWeapon : NetworkBehaviour
             hitKind = target == null ? 1 : 2;
         }
 
-        if (target != null) target.ApplyDamage(shotDamage);
+        if (target != null) target.ApplyDamage(shotDamage, Object.InputAuthority);
 
         RPC_ShowShot(origin, end, hitKind);
     }
