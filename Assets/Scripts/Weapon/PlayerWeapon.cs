@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 
 using Fusion;
-
+using Fusion.Editor;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerHealth))]
@@ -13,13 +13,20 @@ public class PlayerWeapon : NetworkBehaviour
     [SerializeField, Range(0.1f, 50f)] private float range = 15f;
     [SerializeField, Range(0.05f, 2f)] private float shotInterval = 0.25f;
     [SerializeField] private int shotDamage = 25;
+    [SerializeField, Min(1)] private int magazineSize = 6;
+    [SerializeField, Min(0.1f)] private float reloadSeconds = 2f;
+
 
     [Networked] public float AimDegrees { get; set; }
     [Networked] private TickTimer FireCooldown { get; set; }
+    [Networked] public int Ammo { get; set; }
+    [Networked] public TickTimer ReloadTimer { get; set; }
 
     private PlayerHealth health;
     private Rigidbody2D body2D;
     private readonly List<RaycastHit2D> hits = new();
+    public int MagazineSize => magazineSize;
+    public bool IsReloading  => ReloadTimer.IsRunning;
 
     private void Awake()
     {
@@ -27,11 +34,27 @@ public class PlayerWeapon : NetworkBehaviour
         body2D = GetComponent<Rigidbody2D>();
     }
 
+    public override void Spawned()
+    {
+        if (!HasStateAuthority) return;
+
+        Ammo = magazineSize;
+        ReloadTimer = TickTimer.None;    
+    }
+
     public override void FixedUpdateNetwork()
     {
+        //finish reload with timer ending, otherwise reload may stall if mouse leaves window
+        if (HasStateAuthority)
+            FinishReloadIfReady();
+
         if (!health.CanAct) return;
 
         if (!GetInput(out PlayerNetworkInput input)) return;
+
+        //Pressing R is request only, TryStartReload decides
+        if (HasStateAuthority && input.Buttons.IsSet(PlayerAction.Reload))
+            TryStartReload();
 
         if (!input.AimValid) return;
 
@@ -49,11 +72,18 @@ public class PlayerWeapon : NetworkBehaviour
 
         if (!HasStateAuthority) return;
         if (!input.Buttons.IsSet(PlayerAction.Shoot)) return;
+
+        //can't shoot while reloading or empty mag
+        if (IsReloading || Ammo <= 0) return;
+
         if (!FireCooldown.ExpiredOrNotRunning(Runner)) return;
 
         FireCooldown = TickTimer.CreateFromSeconds(
             Runner, shotInterval);
 
+        //Host accepted shot, use one round
+        Ammo = Mathf.Max(0, Ammo - 1);
+        
         FireShot(direction);
     }
 
@@ -67,6 +97,37 @@ public class PlayerWeapon : NetworkBehaviour
         if(!HasStateAuthority) return;
 
         FireCooldown = TickTimer.None;
+
+        Ammo = magazineSize;
+        ReloadTimer = TickTimer.None;
+    }
+
+    public void CancelReload()
+    {
+        if (!HasStateAuthority) return;
+
+        ReloadTimer = TickTimer.None;
+    }
+
+    private void TryStartReload()
+    {
+        //Dead players can't reload
+        if (health.IsDead) return;
+
+        //Already reloading, so ignore extra press/request
+        if (IsReloading) return;
+
+        //Magazine is full
+        if (Ammo >= magazineSize) return;
+
+        ReloadTimer = TickTimer.CreateFromSeconds(Runner, reloadSeconds);
+    }
+
+    private void FinishReloadIfReady()
+    {
+        if (!IsReloading || !ReloadTimer.Expired(Runner)) return;
+
+        Ammo = magazineSize; ReloadTimer = TickTimer.None;
     }
 
     private void FireShot(Vector2 direction)
