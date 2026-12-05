@@ -9,6 +9,8 @@ public class PlayerHealthView : NetworkBehaviour
     [SerializeField] private TMP_Text healthText;
     [SerializeField] private SpriteRenderer bodySprite;
     [SerializeField] private SpriteRenderer weaponSprite;
+    [SerializeField] private Color invulnerableColour = new Color(0.4f, 0.8f, 1f);
+    [SerializeField] private float flashSpeed = 6f;
 
     private PlayerHealth health;
 
@@ -20,6 +22,7 @@ public class PlayerHealthView : NetworkBehaviour
     public override void Render()
     {
         bool dead = health.IsDead;
+        bool shielded = !dead && health.IsInvulnerable;
         
         if (healthText != null)
         {
@@ -28,19 +31,26 @@ public class PlayerHealthView : NetworkBehaviour
             healthText.text = dead ? 
                 $"Respawning in {Mathf.CeilToInt(Mathf.Max(0, remainingTime))}" :
                 $"{health.Health}/{PlayerHealth.MaxHealth}";
-
-            SetAlpha(bodySprite, dead ? 0.3f : 1f);
-            SetAlpha(weaponSprite, dead ? 0.3f : 1f);
         }
+
+        Color tint = Color.white;
+        if(shielded)
+        {
+            float pulse = Mathf.PingPong(Time.time * flashSpeed, 1f);
+            tint = Color.Lerp(Color.white, invulnerableColour, pulse);
+        }
+
+        float alpha = dead ? 0.3f : 1f;
+        SetColour(bodySprite, tint, alpha);
+        SetColour(weaponSprite, tint, alpha);
     }
 
-    private static void SetAlpha(SpriteRenderer renderer, float alpha)
+    private static void SetColour(SpriteRenderer renderer, Color tint, float alpha)
     {
         if (renderer == null) return;
 
-        Color color = renderer.color;
-        color.a = alpha;
-        renderer.color = color;
+        tint.a = alpha;
+        renderer.color = tint;
     }
 
 

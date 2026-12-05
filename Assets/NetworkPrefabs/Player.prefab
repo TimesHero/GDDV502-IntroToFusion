@@ -475,6 +475,7 @@ GameObject:
   - component: {fileID: -3764621234929583539}
   - component: {fileID: 1331638512758128771}
   - component: {fileID: 3612107127495232546}
+  - component: {fileID: 3566094248346077966}
   - component: {fileID: 6960413681230393942}
   - component: {fileID: 6078673213605436993}
   m_Layer: 3
@@ -524,6 +525,7 @@ MonoBehaviour:
   - {fileID: 921021294527437426}
   - {fileID: 1331638512758128771}
   - {fileID: 3612107127495232546}
+  - {fileID: 3566094248346077966}
   - {fileID: 6960413681230393942}
   - {fileID: 6078673213605436993}
   ForceRemoteRenderTimeframe: 0
@@ -653,7 +655,22 @@ MonoBehaviour:
   range: 15
   shotInterval: 0.25
   shotDamage: 25
+  magazineSize: 6
+  reloadSeconds: 2
   _AimDegrees: 0
+  _Ammo: 0
+--- !u!114 &3566094248346077966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8527093666919548719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 952c9eab400efae4082cf7814519989f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAmmoView
 --- !u!114 &6960413681230393942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -666,7 +683,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a74d711078bee4baa8570a423db18cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  invulnerableSeconds: 3
   _Health: 0
+  _Match: {fileID: 0}
 --- !u!114 &6078673213605436993
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -682,6 +701,8 @@ MonoBehaviour:
   healthText: {fileID: 8893756831481497639}
   bodySprite: {fileID: 4416694278793582473}
   weaponSprite: {fileID: 2772079176366289612}
+  invulnerableColour: {r: 0.4, g: 0.8, b: 1, a: 1}
+  flashSpeed: 6
 --- !u!1 &8961956182517636080
 GameObject:
   m_ObjectHideFlags: 0
