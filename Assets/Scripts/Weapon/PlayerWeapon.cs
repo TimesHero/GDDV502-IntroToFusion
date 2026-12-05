@@ -83,7 +83,10 @@ public class PlayerWeapon : NetworkBehaviour
 
         //Host accepted shot, use one round
         Ammo = Mathf.Max(0, Ammo - 1);
-        
+
+        //firing ends invulnerability
+        health.EndInvulnerability();
+
         FireShot(direction);
     }
 

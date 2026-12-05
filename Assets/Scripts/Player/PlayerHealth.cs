@@ -9,6 +9,9 @@ public class PlayerHealth : NetworkBehaviour
     public const int MaxHealth = 100;
     private const float RespawnSeconds = 3f;
 
+    [SerializeField, Min(0f)] private float invulnerableSeconds = 3f;
+
+    [Networked] public TickTimer InvulnerableTimer { get; set; }
     [Networked] public int Health { get; set; }
     [Networked] public TickTimer RespawnTimer { get; set; }
     [Networked] private Vector3 SpawnPosition { get; set; }
@@ -16,6 +19,7 @@ public class PlayerHealth : NetworkBehaviour
 
     public bool IsDead => Health <= 0;
     public bool CanAct => !IsDead && Match != null && Match.CanPlay();
+    public bool IsInvulnerable => !InvulnerableTimer.ExpiredOrNotRunning(Runner);
 
     private Rigidbody2D body2D;
     private NetworkRigidbody networkBody;
@@ -35,11 +39,15 @@ public class PlayerHealth : NetworkBehaviour
         SpawnPosition = transform.position;
         Health = MaxHealth;
         RespawnTimer = TickTimer.None;
+        InvulnerableTimer = TickTimer.None;
     }
 
     public bool ApplyDamage(int amount, PlayerRef attacker)
     {
         if (!HasStateAuthority || !CanAct || amount <= 0) return false;
+
+        //Host to refuse damage while *this* player is invulnerable
+        if(IsInvulnerable) return false;
 
         Health -= Mathf.Min(amount, Health);
 
@@ -50,6 +58,9 @@ public class PlayerHealth : NetworkBehaviour
             Vector2 velocity = body2D.linearVelocity;
             velocity.x = 0;
             body2D.linearVelocity = velocity;
+
+            //dying while reloading cancels reloading
+            weapon.CancelReload();
 
             Match.ReportDeath(attacker, Object.InputAuthority);
         }
@@ -65,6 +76,9 @@ public class PlayerHealth : NetworkBehaviour
         if (!RespawnTimer.Expired(Runner)) return;
 
         ResetForMatch();
+
+        //starts protection when respawn after death
+        InvulnerableTimer = TickTimer.CreateFromSeconds(Runner, invulnerableSeconds);
     }
 
     public void ResetForMatch()
@@ -78,9 +92,17 @@ public class PlayerHealth : NetworkBehaviour
 
         Health = MaxHealth;
         RespawnTimer = TickTimer.None;
+        InvulnerableTimer = TickTimer.None;
 
         weapon.ResetForMatch();
 
         Debug.Log($"Respawned player {Object.InputAuthority}", this);
+    }
+
+    public void EndInvulnerability()
+    {
+        if (!HasStateAuthority) return;
+
+        InvulnerableTimer = TickTimer.None;
     }
 }
