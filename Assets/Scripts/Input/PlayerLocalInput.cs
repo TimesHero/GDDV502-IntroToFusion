@@ -60,7 +60,9 @@ public class PlayerLocalInput : MonoBehaviour
         Vector2 screenPos = mouse.position.ReadValue();
         Vector2 screenRect = new (screenPos.x, Screen.height - screenPos.y);
 
-        if (!aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect))
+        // The cursor is outside the game view or over the status bar, so a click here isn't a shot.
+        bool blockShot = !aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect);
+        if (blockShot)
         {
             bufferedInput.Buttons.Set(PlayerAction.Shoot, false);
         }
@@ -76,7 +78,7 @@ public class PlayerLocalInput : MonoBehaviour
         bufferedInput.AimValid = true;
         bufferedInput.AimWorldPosition = mouseRay.GetPoint(distance);
 
-        if(mouse.leftButton.isPressed)
+        if(mouse.leftButton.isPressed && !blockShot)
         {
             bufferedInput.Buttons.Set(PlayerAction.Shoot, true);
         }

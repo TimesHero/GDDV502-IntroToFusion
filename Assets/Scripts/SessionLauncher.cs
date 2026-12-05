@@ -156,6 +156,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         Vector3 position = new(3f + slot * 6f, 0f, 0f);
         NetworkObject avatar = runner.Spawn(playerPrefab, position, Quaternion.identity, player);
 
+        runner.SetPlayerObject(player, avatar);
+
         connectedPlayers.Add(player, avatar);
         playerSlots.Add(player, slot);
 
@@ -164,7 +166,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
     {
-        if (runner.IsServer) return;
+        if (!runner.IsServer) return;
         if (connectedPlayers.TryGetValue(player, out NetworkObject avatar))
         {
             runner.Despawn(avatar);
@@ -202,57 +204,46 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 #region Unused Callbacks
     public void OnConnectedToServer(NetworkRunner runner)
     {
-        throw new NotImplementedException();
     }
 
     public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data)
     {
-        throw new NotImplementedException();
     }
 
     public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken)
     {
-        throw new NotImplementedException();
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input)
     {
-        throw new NotImplementedException();
     }
 
     public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
     {
-        throw new NotImplementedException();
     }
 
     public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
     {
-        throw new NotImplementedException();
     }
 
     public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress)
     {
-        throw new NotImplementedException();
     }
 
     public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data)
     {
-        throw new NotImplementedException();
     }
 
     public void OnSceneLoadDone(NetworkRunner runner)
     {
-        throw new NotImplementedException();
     }
 
     public void OnSceneLoadStart(NetworkRunner runner)
     {
-        throw new NotImplementedException();
     }
 
     public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList)
     {
-        throw new NotImplementedException();
     }
 
 
