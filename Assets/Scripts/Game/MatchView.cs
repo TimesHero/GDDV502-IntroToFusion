@@ -27,12 +27,12 @@ public class MatchView : MonoBehaviour
         if (match == null || match.Object == null || !match.Object.IsValid) return;
         if (match.Runner == null || !match.Runner.IsRunning) return;
 
-        playerText.text = $"You: {match.Runner.LocalPlayer}";
+        playerText.text = $"You: P{match.Runner.LocalPlayer.PlayerId}";
 
         if (match.First != PlayerRef.None)
         {
-            firstText.text = $"{match.First}: {match.FirstKills} kills, {match.FirstDeaths} deaths.";
-            secondText.text = $"{match.Second}: {match.SecondKills} kills, {match.SecondDeaths} deaths.";
+            firstText.text = $"P{match.First.PlayerId}: {match.FirstKills} K / {match.FirstDeaths} D";
+            secondText.text = $"P{match.Second.PlayerId}: {match.SecondKills} K / {match.SecondDeaths} D";
         }
 
         if (match.Phase == MatchPhase.Playing)
@@ -45,6 +45,8 @@ public class MatchView : MonoBehaviour
             startMatchButton.gameObject.SetActive(false);
             return;
         }
+        //No Match, no timer
+        timerText.text = match.Phase == MatchPhase.Waiting ? "Waiting..." : "Match Over";
 
         if (match.Phase == MatchPhase.Waiting)
             statusText.text = "Waiting for 2 players and the Host.";

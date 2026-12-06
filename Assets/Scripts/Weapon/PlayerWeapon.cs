@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 
 using Fusion;
-using Fusion.Editor;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D), typeof(PlayerHealth))]
