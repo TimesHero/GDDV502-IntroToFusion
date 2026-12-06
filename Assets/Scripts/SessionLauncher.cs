@@ -100,6 +100,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             statusText.text = result.Ok ?
                 $"Connected as {mode} to {sessionName}" :
                 $"Could not connect to {sessionName}: {result.ShutdownReason}";
+            
+            ShowSessionControls(!result.Ok);
         }
         catch(Exception exception)
         {
@@ -136,7 +138,12 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             busy = false;
         }
     }
-
+    private void ShowSessionControls(bool show)
+    {
+        sessionInput.gameObject.SetActive(show);
+        hostButton.gameObject.SetActive(show);
+        joinButton.gameObject.SetActive(show);
+    }
 #endregion
 
 #region Network Runner Callbacks
@@ -196,6 +203,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         statusText.text = $"Session ended: {shutdownReason}";
+        ShowSessionControls(true);
 
         connectedPlayers.Clear();
         playerSlots.Clear();
