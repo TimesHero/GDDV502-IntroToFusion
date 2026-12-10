@@ -27,6 +27,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private Button leaveButton;
     [SerializeField] private Button quitButton;
     [SerializeField] private Button menuButton;
+    [SerializeField] private GameObject sessionPanel;
 
 
     private readonly Dictionary<PlayerRef, NetworkObject> connectedPlayers = new ();
@@ -58,6 +59,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         menuButton.onClick.AddListener(() =>
                 SceneManager.LoadScene("MainMenu"));
+
+        ShowSessionControls(true);
         
     }
 
@@ -148,9 +151,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
     private void ShowSessionControls(bool show)
     {
-        sessionInput.gameObject.SetActive(show);
-        hostButton.gameObject.SetActive(show);
-        joinButton.gameObject.SetActive(show);
+        sessionPanel.SetActive(show);
+        leaveButton.gameObject.SetActive(!show);
         menuButton.gameObject.SetActive(show);
     }
 #endregion

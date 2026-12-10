@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class PlayerLocalInput : MonoBehaviour
 {
@@ -61,6 +62,7 @@ public class PlayerLocalInput : MonoBehaviour
         Vector2 screenRect = new (screenPos.x, Screen.height - screenPos.y);
 
         // The cursor is outside the game view or over the status bar, so a click here isn't a shot.
+        bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         bool blockShot = !aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect);
         if (blockShot)
         {
