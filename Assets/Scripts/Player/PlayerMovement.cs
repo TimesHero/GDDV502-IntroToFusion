@@ -54,7 +54,7 @@ public class PlayerMovement : NetworkBehaviour
         body2D.linearVelocity = linearVelocity;
     }
 
-    private bool IsGrounded()
+    public bool IsGrounded()
     {
         //assumes no rotation and universale scale of 1
         Vector2 centre = body2D.position + hitbox.offset;
