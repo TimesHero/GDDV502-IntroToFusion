@@ -16,6 +16,9 @@ using Fusion.Sockets;
 public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 {
     [SerializeField] private NetworkObject playerPrefab;
+    [SerializeField] private Transform player1Spawn;
+    [SerializeField] private Transform player2Spawn;
+
     [Space(10), Header("User Interface")]
     [SerializeField] private TMP_InputField sessionInput;
     [SerializeField] private TMP_Text statusText;
@@ -23,6 +26,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private Button joinButton;
     [SerializeField] private Button leaveButton;
     [SerializeField] private Button quitButton;
+
 
     private readonly Dictionary<PlayerRef, NetworkObject> connectedPlayers = new ();
     private readonly Dictionary<PlayerRef, int> playerSlots = new ();
@@ -160,7 +164,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         while (playerSlots.ContainsValue(slot))
             slot++;
 
-        Vector3 position = new(3f + slot * 6f, 0f, 0f);
+        Vector3 position = slot == 0 ? player1Spawn.position : player2Spawn.position;
         NetworkObject avatar = runner.Spawn(playerPrefab, position, Quaternion.identity, player);
 
         runner.SetPlayerObject(player, avatar);
