@@ -657,7 +657,7 @@ MonoBehaviour:
     m_Bits: 200
   range: 15
   shotInterval: 0.25
-  shotDamage: 25
+  shotDamage: 10
   magazineSize: 6
   reloadSeconds: 2
   _AimDegrees: 0

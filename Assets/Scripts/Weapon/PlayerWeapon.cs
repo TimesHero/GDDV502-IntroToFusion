@@ -179,7 +179,7 @@ public class PlayerWeapon : NetworkBehaviour
             hitKind = target == null ? 1 : 2;
         }
 
-        if (target != null) target.ApplyDamage(shotDamage, Object.InputAuthority);
+                if (target != null) target.ApplyDamage(shotDamage, Object.InputAuthority, direction);
 
         RPC_ShowShot(origin, end, hitKind);
     }

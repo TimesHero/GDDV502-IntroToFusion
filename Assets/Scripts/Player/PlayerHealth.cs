@@ -6,20 +6,34 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(NetworkRigidbody), typeof(PlayerWeapon))]
 public class PlayerHealth : NetworkBehaviour
 {
-    public const int MaxHealth = 100;
+    //public const int MaxHealth = 100;
     private const float RespawnSeconds = 3f;
 
     [SerializeField, Min(0f)] private float invulnerableSeconds = 3f;
+    [SerializeField, Min(0f)] private float baseKnockbackForce = 4f;
+    [SerializeField, Min(0f)] private float knockBackPerPercent = 0.08f;
+    [SerializeField, Min(0f)] private float baseHitstun = 0.25f;
+    [SerializeField, Min(0f)] private float hitstunPerPercent = 0.004f;
 
     [Networked] public TickTimer InvulnerableTimer { get; set; }
-    [Networked] public int Health { get; set; }
+
+    //For Basic Healthbar system
+    //[Networked] public int Health { get; set; } 
+
+    //For Health % like smash bros where damage increases knockback and hitstun
+    [Networked] public int Percent { get; set; }
+    [Networked] public NetworkBool KnockedOut { get; set; }
+    [Networked] public TickTimer HitstunTimer { get; set; }
+
     [Networked] public TickTimer RespawnTimer { get; set; }
     [Networked] private Vector3 SpawnPosition { get; set; }
     [Networked] public MatchState Match { get; set; }
 
-    public bool IsDead => Health <= 0;
+    //public bool IsDead => Health <= 0; //For Basic Healthbar system
+    public bool IsDead => KnockedOut; //For Health % like smash bros where damage
     public bool CanAct => !IsDead && Match != null && Match.CanPlay();
     public bool IsInvulnerable => !InvulnerableTimer.ExpiredOrNotRunning(Runner);
+    public bool InHitstun => !HitstunTimer.ExpiredOrNotRunning(Runner);
 
     private Rigidbody2D body2D;
     private NetworkRigidbody networkBody;
@@ -37,12 +51,18 @@ public class PlayerHealth : NetworkBehaviour
         if (!HasStateAuthority) return;
 
         SpawnPosition = transform.position;
-        Health = MaxHealth;
+        //Health = MaxHealth;
+
+        //percent based health system
+        Percent = 0;
+        KnockedOut = false;
+        HitstunTimer = TickTimer.None;
+
         RespawnTimer = TickTimer.None;
         InvulnerableTimer = TickTimer.None;
     }
-
-    public bool ApplyDamage(int amount, PlayerRef attacker)
+/*  
+    public bool ApplyDamage(int amount, PlayerRef attacker) //for basic healthbar system
     {
         if (!HasStateAuthority || !CanAct || amount <= 0) return false;
 
@@ -68,6 +88,28 @@ public class PlayerHealth : NetworkBehaviour
         Debug.Log($"Player {Object.InputAuthority} - {Health} HP");
         return true;
     }
+*/
+    public bool ApplyDamage(int amount, PlayerRef attacker, Vector2 hitDirection) //for % based system
+    {
+        if (!HasStateAuthority || !CanAct || amount <= 0) return false;
+
+        //Host to refuse damage while *this* player is invulnerable
+        if(IsInvulnerable) return false;
+
+        Percent = Mathf.Min(999, Percent + amount);//caps at 999% like in smash bros
+
+        //push tartget away from shot, higher % the further the knockback
+        float force = baseKnockbackForce + Percent * knockBackPerPercent;
+        Vector2 launch = (hitDirection.normalized + Vector2.up * 0.5f).normalized;
+        body2D.linearVelocity = launch * force;
+
+        //stops playermovement from steering so knockback can't be cancelled
+        HitstunTimer = TickTimer.CreateFromSeconds(Runner, baseHitstun + Percent * hitstunPerPercent);
+
+        
+        Debug.Log($"Player {Object.InputAuthority} - {Percent}%");
+        return true;
+    }
 
     public override void FixedUpdateNetwork()
     {
@@ -90,7 +132,13 @@ public class PlayerHealth : NetworkBehaviour
         body2D.linearVelocity = Vector2.zero;
         body2D.angularVelocity = 0f;
 
-        Health = MaxHealth;
+        //Health = MaxHealth;
+
+        //percent based health system
+        Percent = 0;
+        KnockedOut = false;
+        HitstunTimer = TickTimer.None;
+
         RespawnTimer = TickTimer.None;
         InvulnerableTimer = TickTimer.None;
 

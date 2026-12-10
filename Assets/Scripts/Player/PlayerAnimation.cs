@@ -17,6 +17,7 @@ public class PlayerAnimation : NetworkBehaviour
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
     private static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
     private static readonly int GroundedHash = Animator.StringToHash("Grounded");
+    private static readonly int HurtHash = Animator.StringToHash("Hurt");
 
     private void Awake()
     {
@@ -43,6 +44,7 @@ public class PlayerAnimation : NetworkBehaviour
 
         Animator animator = networkAnimator.Animator;
 
+        //float speed = health.CanAct ? Mathf.Abs(input.MoveX) : 0f; //for healthbar system
         float speed = health.CanAct ? Mathf.Abs(input.MoveX) : 0f;
         animator.SetFloat(SpeedHash, speed);
 
@@ -52,6 +54,7 @@ public class PlayerAnimation : NetworkBehaviour
         animator.SetFloat(VerticalSpeedHash, VerticalSpeed);
 
         animator.SetBool(GroundedHash, movement.IsGrounded());
+        animator.SetBool(HurtHash, health.InHitstun);
     }
 
     public override void Render()

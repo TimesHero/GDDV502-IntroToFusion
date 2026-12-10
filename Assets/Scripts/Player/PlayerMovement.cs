@@ -44,6 +44,9 @@ public class PlayerMovement : NetworkBehaviour
             return;
         }
 
+        //physics carries the fighter until hitstun ends
+        if (health.InHitstun) return;
+
         Vector2 linearVelocity = body2D.linearVelocity;
 
         linearVelocity.x = Mathf.Clamp(networkInput.MoveX, -1f, 1f) * moveSpeed;

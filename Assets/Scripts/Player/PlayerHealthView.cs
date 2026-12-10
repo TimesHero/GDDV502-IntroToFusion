@@ -30,7 +30,12 @@ public class PlayerHealthView : NetworkBehaviour
 
             healthText.text = dead ? 
                 $"Respawning in {Mathf.CeilToInt(Mathf.Max(0, remainingTime))}" :
-                $"{health.Health}/{PlayerHealth.MaxHealth}";
+                $"{health.Percent}%"; //for % based system 
+                //$"{health.Health}/{PlayerHealth.MaxHealth}"; //for basic healthbar system
+                
+            //white at 0% - turns more red as % increases
+            healthText.color = Color.Lerp(Color.white, Color.red, health.Percent / 150f); //for % based system
+            
         }
 
         Color tint = Color.white;
