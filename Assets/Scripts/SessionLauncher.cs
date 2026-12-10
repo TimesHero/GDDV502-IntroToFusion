@@ -26,6 +26,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private Button joinButton;
     [SerializeField] private Button leaveButton;
     [SerializeField] private Button quitButton;
+    [SerializeField] private Button menuButton;
 
 
     private readonly Dictionary<PlayerRef, NetworkObject> connectedPlayers = new ();
@@ -48,12 +49,15 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         leaveButton.onClick.AddListener(() => LeaveSession());
         quitButton.onClick.AddListener(() => 
         {
-        #if UNITY_EDITOR
+#if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
-        #else
-            Application.Quit();
-        #endif
+ #else
+            Application.Quit();      
+#endif
         });
+
+        menuButton.onClick.AddListener(() =>
+                SceneManager.LoadScene("MainMenu"));
         
     }
 
@@ -147,6 +151,7 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         sessionInput.gameObject.SetActive(show);
         hostButton.gameObject.SetActive(show);
         joinButton.gameObject.SetActive(show);
+        menuButton.gameObject.SetActive(show);
     }
 #endregion
 
