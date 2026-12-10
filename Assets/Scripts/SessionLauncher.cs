@@ -153,7 +153,6 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         sessionPanel.SetActive(show);
         leaveButton.gameObject.SetActive(!show);
-        menuButton.gameObject.SetActive(show);
     }
 #endregion
 
@@ -215,6 +214,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         statusText.text = $"Session ended: {shutdownReason}";
         ShowSessionControls(true);
+
+        attempted = false;
 
         connectedPlayers.Clear();
         playerSlots.Clear();

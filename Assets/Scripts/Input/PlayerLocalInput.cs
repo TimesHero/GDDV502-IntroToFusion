@@ -63,7 +63,7 @@ public class PlayerLocalInput : MonoBehaviour
 
         // The cursor is outside the game view or over the status bar, so a click here isn't a shot.
         bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-        bool blockShot = !aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect);
+        bool blockShot = !aimCamera.pixelRect.Contains(screenPos) || statusRect.Contains(screenRect) || overUI;
         if (blockShot)
         {
             bufferedInput.Buttons.Set(PlayerAction.Shoot, false);

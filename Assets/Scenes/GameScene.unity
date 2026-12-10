@@ -7123,7 +7123,7 @@ PrefabInstance:
   m_SourcePrefab: {fileID: 100100000, guid: 57c28d01e92b40042a667299869deb07, type: 3}
 --- !u!1 &1188489811 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 7681124933026067228, guid: 57c28d01e92b40042a667299869deb07, type: 3}
+  m_CorrespondingSourceObject: {fileID: 6946035595682675537, guid: 57c28d01e92b40042a667299869deb07, type: 3}
   m_PrefabInstance: {fileID: 1188489810}
   m_PrefabAsset: {fileID: 0}
 --- !u!224 &1188489812 stripped
@@ -7464,12 +7464,12 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1936269972}
   - {fileID: 1296917798}
   - {fileID: 1145307600}
   - {fileID: 963802827}
   - {fileID: 157236331}
   - {fileID: 811207758}
-  - {fileID: 1936269972}
   - {fileID: 1188489813}
   - {fileID: 36209368}
   m_Father: {fileID: 0}
@@ -7841,7 +7841,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1530097886}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1936269971}
+        m_TargetAssemblyTypeName: MenuHandler, Assembly-CSharp
+        m_MethodName: ToggleOptionsMenu
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1530097886
 MonoBehaviour:
   m_ObjectHideFlags: 0
