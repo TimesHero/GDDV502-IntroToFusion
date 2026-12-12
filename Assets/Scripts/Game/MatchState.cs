@@ -183,6 +183,11 @@ public class MatchState : NetworkBehaviour
         MatchTimer = Mode == MatchMode.Time
             ? TickTimer.CreateFromSeconds(Runner, Mathf.Max(30f, durationInSeconds))
             : TickTimer.None;
+
+        first.ResetForMatch();
+        second.ResetForMatch();
+
+        Phase = MatchPhase.Playing;
     }
 
     private void FinishMatch(PlayerRef winner, MatchEndReason reason)
