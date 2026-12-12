@@ -119,6 +119,21 @@ public class PlayerHealth : NetworkBehaviour
         return true;
     }
 
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        // Only the host keeps score, and only while a match is running.
+        if (!HasStateAuthority || IsDead || Match == null || !Match.CanPlay()) return;
+
+        // Only the other fighter counts. Touching the stage doesn't.
+        PlayerHealth other = collision.gameObject.GetComponentInParent<PlayerHealth>();
+        if (other == null || other == this) return;
+
+        // Touching works like a hit with no damage: the other fighter gets credit for 5 seconds.
+        LastAttacker = other.Object.InputAuthority;
+        CreditTimer = TickTimer.CreateFromSeconds(Runner, creditSeconds);
+    }
+
     public override void FixedUpdateNetwork()
     {
         //if (!HasStateAuthority || !IsDead) return; //for basic healthbar system
