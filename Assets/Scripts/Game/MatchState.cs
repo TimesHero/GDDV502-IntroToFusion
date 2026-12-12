@@ -7,6 +7,8 @@ public class MatchState : NetworkBehaviour
 {
     [SerializeField] private int scoreToWin = 3;
     [SerializeField] private float durationInSeconds = 120f;
+    [SerializeField] private BoxCollider2D blastZone;
+    [SerializeField] private Transform respawnPoint;
     
     [Networked] public MatchPhase Phase { get; set; }
     [Networked] public MatchEndReason EndReason { get; set; }
@@ -20,6 +22,19 @@ public class MatchState : NetworkBehaviour
     [Networked] public int SecondKills { get; set; }
     [Networked] public int FirstDeaths { get; set; }
     [Networked] public int SecondDeaths { get; set; }
+    [Networked] public int FirstFalls { get; set; }
+    [Networked] public int SecondFalls { get; set; }
+
+    public Rect BlastZone
+    {
+        get
+        {
+            Bounds bounds = blastZone.bounds;
+            return new Rect(bounds.min, bounds.size);
+        }
+    }
+
+    public Vector2 RespawnPoint => respawnPoint.position;
 
     private bool startRequested;
     public override void Spawned()
@@ -140,7 +155,8 @@ public class MatchState : NetworkBehaviour
         First = first.Object.InputAuthority;
         Second = second.Object.InputAuthority;
 
-        FirstKills = FirstDeaths =SecondKills = SecondDeaths = 0;
+        FirstKills = FirstDeaths = SecondKills = SecondDeaths = 0;
+        FirstFalls = SecondFalls = 0;
 
         EndReason = MatchEndReason.None;
         MatchTimer = TickTimer.CreateFromSeconds(
@@ -168,7 +184,26 @@ public class MatchState : NetworkBehaviour
     {
         if(!HasStateAuthority || !CanPlay()) return;
 
-        if (attacker == First)
+        bool firstWasVictim = victim == First;
+        bool selfDestruct = attacker == PlayerRef.None || attacker == victim;
+
+        // Every KO is death for victim
+        if (firstWasVictim) FirstDeaths += 1;
+        else SecondDeaths += 1;
+
+        //just like smash, a self destruct is a fall and this should ensure the oponent doesn't get credit
+        if (selfDestruct)
+        {
+            if (firstWasVictim) FirstFalls += 1;
+            else SecondFalls += 1;
+        }
+        else
+        {
+            if (firstWasVictim) SecondKills += 1;
+            else FirstKills += 1;
+        }
+
+        /*if (attacker == First)
         {
             FirstKills += 1;
             SecondDeaths += 1;
@@ -177,7 +212,10 @@ public class MatchState : NetworkBehaviour
         {
             SecondKills += 1;
             FirstDeaths += 1;
-        }
+        }*/ //score system for basic healthbar system
+
+        //falling shouldn't win the match for anyone
+        if (selfDestruct) return;
 
         int scoreToCheck = attacker == First ? FirstKills : SecondKills;
         if (scoreToCheck >= Mathf.Max(1,scoreToWin))

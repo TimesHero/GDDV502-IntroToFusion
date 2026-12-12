@@ -14,6 +14,7 @@ public class PlayerHealth : NetworkBehaviour
     [SerializeField, Min(0f)] private float knockBackPerPercent = 0.08f;
     [SerializeField, Min(0f)] private float baseHitstun = 0.25f;
     [SerializeField, Min(0f)] private float hitstunPerPercent = 0.004f;
+    [SerializeField, Min(0f)] private float creditSeconds = 5f;
 
     [Networked] public TickTimer InvulnerableTimer { get; set; }
 
@@ -24,6 +25,8 @@ public class PlayerHealth : NetworkBehaviour
     [Networked] public int Percent { get; set; }
     [Networked] public NetworkBool KnockedOut { get; set; }
     [Networked] public TickTimer HitstunTimer { get; set; }
+    [Networked] public PlayerRef LastAttacker { get; set; }
+    [Networked] public TickTimer CreditTimer { get; set; }
 
     [Networked] public TickTimer RespawnTimer { get; set; }
     [Networked] private Vector3 SpawnPosition { get; set; }
@@ -57,6 +60,8 @@ public class PlayerHealth : NetworkBehaviour
         Percent = 0;
         KnockedOut = false;
         HitstunTimer = TickTimer.None;
+        LastAttacker = PlayerRef.None;
+        CreditTimer = TickTimer.None;
 
         RespawnTimer = TickTimer.None;
         InvulnerableTimer = TickTimer.None;
@@ -106,6 +111,9 @@ public class PlayerHealth : NetworkBehaviour
         //stops playermovement from steering so knockback can't be cancelled
         HitstunTimer = TickTimer.CreateFromSeconds(Runner, baseHitstun + Percent * hitstunPerPercent);
 
+        //remeber who hit last, if this fighhter is ko'd before timer runs out, credit is given.
+        LastAttacker = attacker;
+        CreditTimer = TickTimer.CreateFromSeconds(Runner, creditSeconds);
         
         Debug.Log($"Player {Object.InputAuthority} - {Percent}%");
         return true;
@@ -117,7 +125,9 @@ public class PlayerHealth : NetworkBehaviour
         if (Match == null || !Match.CanPlay()) return;
         if (!RespawnTimer.Expired(Runner)) return;
 
-        ResetForMatch();
+        ResetForMatch(); //spawn in starting positions
+
+        networkBody.Teleport(Match.RespawnPoint, Quaternion.identity);
 
         //starts protection when respawn after death
         InvulnerableTimer = TickTimer.CreateFromSeconds(Runner, invulnerableSeconds);
@@ -138,6 +148,8 @@ public class PlayerHealth : NetworkBehaviour
         Percent = 0;
         KnockedOut = false;
         HitstunTimer = TickTimer.None;
+        LastAttacker = PlayerRef.None;
+        CreditTimer = TickTimer.None;
 
         RespawnTimer = TickTimer.None;
         InvulnerableTimer = TickTimer.None;
@@ -145,6 +157,20 @@ public class PlayerHealth : NetworkBehaviour
         weapon.ResetForMatch();
 
         Debug.Log($"Respawned player {Object.InputAuthority}", this);
+    }
+
+    private void KnockOut()
+    {
+        //only credit last attacker within the window
+        PlayerRef attacker = CreditTimer.ExpiredOrNotRunning(Runner) ? PlayerRef.None : LastAttacker;
+
+        KnockedOut = true;
+        RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnSeconds);
+
+        //dying while reloading cancels reloading
+        weapon.CancelReload();
+
+        Match.ReportDeath(attacker, Object.InputAuthority);
     }
 
     public void EndInvulnerability()
