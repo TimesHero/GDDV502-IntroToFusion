@@ -44,6 +44,9 @@ public class MatchState : NetworkBehaviour
 
     public Vector2 RespawnPoint => respawnPoint.position;
 
+    //MatchView listens, shows announcements on screen.
+    public event System.Action<string> Announced;
+
     private bool startRequested;
     public override void Spawned()
     {
@@ -114,6 +117,12 @@ public class MatchState : NetworkBehaviour
         if (!HasStateAuthority || Phase == MatchPhase.Playing) return;
 
         Mode = Mode == MatchMode.Stock ? MatchMode.Time : MatchMode.Stock;
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_Announce(string message)
+    {
+        Announced?.Invoke(message);
     }
 
     public bool CanPlay()
@@ -199,6 +208,8 @@ public class MatchState : NetworkBehaviour
 
         MatchTimer = TickTimer.None;
         Phase = MatchPhase.Finished;
+
+        RPC_Announce(reason == MatchEndReason.PlayerLeft ? "Match Cancelled!" : "GAME!");
     }
 
     public void ReportDeath(PlayerRef attacker, PlayerRef victim)
@@ -235,6 +246,11 @@ public class MatchState : NetworkBehaviour
             FirstDeaths += 1;
         }*/ //score system for basic healthbar system
 
+        string victimName = $"P{victim.PlayerId}";
+        RPC_Announce(selfDestruct
+            ? $"{victimName} self-destructed!"
+            : $"P{attacker.PlayerId} KO'd {victimName}!");
+        
         //stock: every KO costs victim. regardless of hit or fall.
         if (Mode == MatchMode.Stock)
         {
@@ -250,6 +266,7 @@ public class MatchState : NetworkBehaviour
             int stocksLeft = firstWasVictim ? FirstStocks : SecondStocks;
             if (stocksLeft == 0)
             {
+                RPC_Announce($"{victimName} is out!");
                 FinishMatch(firstWasVictim ? Second : First, MatchEndReason.StockOut);
             }
         }

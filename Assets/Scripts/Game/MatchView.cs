@@ -1,4 +1,5 @@
 using Fusion;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,8 +14,12 @@ public class MatchView : MonoBehaviour
     [SerializeField] private TMP_Text firstText;
     [SerializeField] private TMP_Text secondText;
     [SerializeField] private TMP_Text timerText;
+    [SerializeField] private TMP_Text announceText;
+    [SerializeField] private float announceSeconds = 2f;
 
     private TMP_Text modeButtonText;
+    private readonly Queue<string> announcements = new();
+    private float nextAnnounceTime;
 
     private void Awake()
     {
@@ -27,10 +32,21 @@ public class MatchView : MonoBehaviour
         modeButton.onClick.AddListener(ToggleMode);
         modeButtonText = modeButton.GetComponentInChildren<TMP_Text>();
         modeButton.gameObject.SetActive(false);
+
+        match.Announced += QueueAnnouncement;
+        announceText.text = "";
+    }
+
+    private void OnDestroy()
+    {
+        if (match != null)
+            match.Announced -= QueueAnnouncement;
     }
 
     private void Update()
     {
+        UpdateAnnouncements();
+
         if (match == null || match.Object == null || !match.Object.IsValid) return;
         if (match.Runner == null || !match.Runner.IsRunning) return;
 
@@ -82,6 +98,27 @@ public class MatchView : MonoBehaviour
         //Only host can change rules, only host can see the mode button.
         modeButton.gameObject.SetActive(match.HasStateAuthority);
         modeButtonText.text = $"Mode: {match.Mode}";
+    }
+
+    private void QueueAnnouncement (string message)
+    {
+        announcements.Enqueue(message);
+    }
+
+    private void UpdateAnnouncements()
+    {
+        //currnet message still has time left
+        if (Time.time < nextAnnounceTime) return;
+
+        if (announcements.Count > 0)
+        {
+            announceText.text = announcements.Dequeue();
+            nextAnnounceTime = Time.time + announceSeconds;
+        }
+        else
+        {
+            announceText.text = "";
+        }
     }
 
     public void StartMatch()
