@@ -7,11 +7,14 @@ public class MatchView : MonoBehaviour
 {
     [SerializeField] private MatchState match;
     [SerializeField] private Button startMatchButton;
+    [SerializeField] private Button modeButton;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private TMP_Text playerText;
     [SerializeField] private TMP_Text firstText;
     [SerializeField] private TMP_Text secondText;
     [SerializeField] private TMP_Text timerText;
+
+    private TMP_Text modeButtonText;
 
     private void Awake()
     {
@@ -20,6 +23,10 @@ public class MatchView : MonoBehaviour
 
         // Nobody can start a match until two players are connected.
         startMatchButton.gameObject.SetActive(false);
+
+        modeButton.onClick.AddListener(ToggleMode);
+        modeButtonText = modeButton.GetComponentInChildren<TMP_Text>();
+        modeButton.gameObject.SetActive(false);
     }
 
     private void Update()
@@ -31,22 +38,33 @@ public class MatchView : MonoBehaviour
 
         if (match.First != PlayerRef.None)
         {
-            firstText.text = $"P{match.First.PlayerId}: {match.FirstKills} K / {match.FirstDeaths} D";
-            secondText.text = $"P{match.Second.PlayerId}: {match.SecondKills} K / {match.SecondDeaths} D";
+            if (match.Mode == MatchMode.Stock)
+            {
+                firstText.text = $"P{match.First.PlayerId}: {match.FirstStocks} stocks";
+                secondText.text = $"P{match.Second.PlayerId}: {match.SecondStocks} stocks";
+            }
+            else
+            {
+                firstText.text = $"P{match.First.PlayerId}: {match.FirstKills - match.FirstFalls} pts";
+                secondText.text = $"P{match.Second.PlayerId}: {match.SecondKills - match.SecondFalls} pts";
+            }
         }
 
         if (match.Phase == MatchPhase.Playing)
         {
             float remainingTime = match.MatchTimer.RemainingTime(match.Runner) ?? 0f;
-            timerText.text = $"Time: {Mathf.CeilToInt(Mathf.Max(0f, remainingTime))}";
+                        timerText.text = match.Mode == MatchMode.Time
+                ? $"Time: {Mathf.CeilToInt(Mathf.Max(0f, remainingTime))}"
+                : "Stock Match";
 
             // A match is running, so clear old messages and keep the button hidden.
             statusText.text = "";
             startMatchButton.gameObject.SetActive(false);
+            modeButton.gameObject.SetActive(false);
             return;
         }
         //No Match, no timer
-        timerText.text = match.Phase == MatchPhase.Waiting ? "Waiting..." : "Match Over";
+        timerText.text = $"{match.Mode} - " + (match.Phase == MatchPhase.Waiting ? "Waiting..." : "Match Over");
 
         if (match.Phase == MatchPhase.Waiting)
             statusText.text = "Waiting for 2 players and the Host.";
@@ -60,11 +78,20 @@ public class MatchView : MonoBehaviour
         // Only the host can start a match, so only the host sees the button.
         bool canStart = match.HasStateAuthority && match.FindPlayerPair(out _, out _);
         startMatchButton.gameObject.SetActive(canStart);
+
+        //Only host can change rules, only host can see the mode button.
+        modeButton.gameObject.SetActive(match.HasStateAuthority);
+        modeButtonText.text = $"Mode: {match.Mode}";
     }
 
     public void StartMatch()
     {
         match.RequestStart();
         startMatchButton.gameObject.SetActive(false);
+    }
+
+    public void ToggleMode()
+    {
+        match.ToggleMode();
     }
 }

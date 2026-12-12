@@ -1,11 +1,16 @@
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Waiting, Playing, Finished };
-public enum MatchEndReason { None, ScoreLimit, TimeLimit, PlayerLeft };
+public enum MatchPhase { 
+    Waiting, Playing, Finished };
+public enum MatchEndReason{ 
+    None, ScoreLimit, TimeLimit, PlayerLeft, StockOut };
+public enum MatchMode{ 
+    Stock, Time };
+
 public class MatchState : NetworkBehaviour
 {
-    [SerializeField] private int scoreToWin = 3;
+    [SerializeField, Min(1)] private int stockCount = 3;
     [SerializeField] private float durationInSeconds = 120f;
     [SerializeField] private BoxCollider2D blastZone;
     [SerializeField] private Transform respawnPoint;
@@ -24,6 +29,9 @@ public class MatchState : NetworkBehaviour
     [Networked] public int SecondDeaths { get; set; }
     [Networked] public int FirstFalls { get; set; }
     [Networked] public int SecondFalls { get; set; }
+    [Networked] public MatchMode Mode { get; set; }
+    [Networked] public int FirstStocks { get; set; }
+    [Networked] public int SecondStocks { get; set; }
 
     public Rect BlastZone
     {
@@ -43,6 +51,7 @@ public class MatchState : NetworkBehaviour
 
         Phase = MatchPhase.Waiting;
         EndReason = MatchEndReason.None;
+        Mode = MatchMode.Stock;
 
         First = Second = Winner = PlayerRef.None;
 
@@ -82,9 +91,12 @@ public class MatchState : NetworkBehaviour
 
         if (MatchTimer.Expired(Runner))
         {
+            int firstScore = FirstKills - FirstFalls;
+            int secondScore = SecondKills - SecondFalls;
+
             PlayerRef winner =
-                FirstKills == SecondKills ? PlayerRef.None :
-                FirstKills > SecondKills ? First : Second;
+                firstScore == secondScore ? PlayerRef.None :
+                firstScore > secondScore ? First : Second;
 
             FinishMatch(winner, MatchEndReason.TimeLimit);
         }
@@ -94,6 +106,14 @@ public class MatchState : NetworkBehaviour
     {
         if (Object != null && Object.IsValid && HasStateAuthority)
             startRequested = true;
+    }
+
+    public void ToggleMode()
+    {
+        //only host can change the rules but never in the middle of a match
+        if (!HasStateAuthority || Phase == MatchPhase.Playing) return;
+
+        Mode = Mode == MatchMode.Stock ? MatchMode.Time : MatchMode.Stock;
     }
 
     public bool CanPlay()
@@ -157,16 +177,12 @@ public class MatchState : NetworkBehaviour
 
         FirstKills = FirstDeaths = SecondKills = SecondDeaths = 0;
         FirstFalls = SecondFalls = 0;
+        FirstStocks = SecondStocks = stockCount;
 
         EndReason = MatchEndReason.None;
-        MatchTimer = TickTimer.CreateFromSeconds(
-            Runner, 
-            Mathf.Max(30f, durationInSeconds));
-
-            first.ResetForMatch();
-            second.ResetForMatch();
-
-            Phase = MatchPhase.Playing;
+        MatchTimer = Mode == MatchMode.Time
+            ? TickTimer.CreateFromSeconds(Runner, Mathf.Max(30f, durationInSeconds))
+            : TickTimer.None;
     }
 
     private void FinishMatch(PlayerRef winner, MatchEndReason reason)
@@ -214,11 +230,23 @@ public class MatchState : NetworkBehaviour
             FirstDeaths += 1;
         }*/ //score system for basic healthbar system
 
-        //falling shouldn't win the match for anyone
-        if (selfDestruct) return;
+        //stock: every KO costs victim. regardless of hit or fall.
+        if (Mode == MatchMode.Stock)
+        {
+            if (firstWasVictim)
+            {
+                FirstStocks = Mathf.Max(0, FirstStocks - 1);
+            }
+            else
+            {
+                SecondStocks = Mathf.Max(0, SecondStocks - 1);
+            }
 
-        int scoreToCheck = attacker == First ? FirstKills : SecondKills;
-        if (scoreToCheck >= Mathf.Max(1,scoreToWin))
-            FinishMatch(attacker, MatchEndReason.ScoreLimit);
+            int stocksLeft = firstWasVictim ? FirstStocks : SecondStocks;
+            if (stocksLeft == 0)
+            {
+                FinishMatch(firstWasVictim ? Second : First, MatchEndReason.StockOut);
+            }
+        }
     }
 }
