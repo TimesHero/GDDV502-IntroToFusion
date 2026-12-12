@@ -4409,8 +4409,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MatchState
   scoreToWin: 3
   durationInSeconds: 120
-  blastZone: {fileID: 0}
-  respawnPoint: {fileID: 0}
+  blastZone: {fileID: 1731515873}
+  respawnPoint: {fileID: 651675757}
   _Phase: 0
   _EndReason: 0
   _FirstKills: 0

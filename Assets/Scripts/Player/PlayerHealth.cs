@@ -121,8 +121,18 @@ public class PlayerHealth : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
-        if (!HasStateAuthority || !IsDead) return;
+        //if (!HasStateAuthority || !IsDead) return; //for basic healthbar system
+
+        if (!HasStateAuthority) return;
         if (Match == null || !Match.CanPlay()) return;
+        if (!IsDead)
+        {
+            if (!Match.BlastZone.Contains(body2D.position)) 
+                KnockOut();
+            
+            return;
+        }
+
         if (!RespawnTimer.Expired(Runner)) return;
 
         ResetForMatch(); //spawn in starting positions

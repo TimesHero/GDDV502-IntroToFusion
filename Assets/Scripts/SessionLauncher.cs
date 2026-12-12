@@ -217,6 +217,8 @@ public class SessionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
         attempted = false;
 
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
         connectedPlayers.Clear();
         playerSlots.Clear();
     }
