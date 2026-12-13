@@ -17,10 +17,12 @@ public class PlayerSounds : NetworkBehaviour
     private AudioSource source;
     private PlayerWeapon weapon;
     private PlayerHealth health;
+    private PlayerMovement movement;
     private CharacterSounds sounds;
 
     private int lastAmmo;
     private int lastPercent;
+    private int lastJumps;
     private bool lastReloading;
     private bool lastKnockedOut;
 
@@ -29,6 +31,7 @@ public class PlayerSounds : NetworkBehaviour
         source = GetComponent<AudioSource>();
         weapon = GetComponent<PlayerWeapon>();
         health = GetComponent<PlayerHealth>();
+        movement = GetComponent<PlayerMovement>();
     }
 
     public override void Spawned()
@@ -45,6 +48,8 @@ public class PlayerSounds : NetworkBehaviour
 
         if (weapon.IsReloading && !lastReloading) Play(sounds.reload);
 
+        if (movement.JumpCount > lastJumps) Play(sounds.jump);
+
         if (health.Percent > lastPercent) Play(sounds.hurt);
 
         if (health.KnockedOut && !lastKnockedOut) Play(sounds.knockedOut);
@@ -56,6 +61,7 @@ public class PlayerSounds : NetworkBehaviour
     {
         lastAmmo = weapon.Ammo;
         lastPercent = health.Percent;
+        lastJumps = movement.JumpCount;
         lastReloading = weapon.IsReloading;
         lastKnockedOut = health.KnockedOut;
     }
