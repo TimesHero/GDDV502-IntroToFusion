@@ -157,16 +157,18 @@ public class MatchView : MonoBehaviour
         //picks clip that matches message
         AudioClip clip = message switch
         {
-            "Get Ready!" => getReadyClip,
-            "Go!" => goClip,
-            "Game!" => gameClip,
+            "Get ready!" => getReadyClip,
+            "GO!" => goClip,
+            "GAME!" => gameClip,
             "Time!" => timeClip,
-            "Draw." => drawClip,
-            "P1 Wins!" => p1WinsClip,
-            "P2 Wins!" => p2WinsClip,
-            "10 Seconds Left!" => tenSecondsClip,
+            "Draw!" => drawClip,
+            "P1 wins!" => p1WinsClip,
+            "P2 wins!" => p2WinsClip,
+            "10 seconds left!" => tenSecondsClip,
             _ => null
         };
+
+        if (clip != null) voice.PlayOneShot(clip);
     }
 
     private string ReadyLine()
