@@ -14,6 +14,9 @@ public class MatchState : NetworkBehaviour
     [SerializeField] private float durationInSeconds = 120f;
     [SerializeField] private BoxCollider2D blastZone;
     [SerializeField] private Transform respawnPoint;
+    
+    private bool tenSecondWarning;
+
     [SerializeField, Min(1f)] private float countdownSeconds = 5f; 
     
     [Networked] public MatchPhase Phase { get; set; }
@@ -102,6 +105,14 @@ public class MatchState : NetworkBehaviour
             return;
         }
 
+        //warns when 10 match seconds remain
+        float remaining =  MatchTimer.RemainingTime(Runner) ?? 0f;
+        if (Mode == MatchMode.Time && !tenSecondWarning && remaining <= 10f)
+        {
+            tenSecondWarning = true;
+            RPC_Announce("10 seconds left!");
+        }
+
         if (MatchTimer.Expired(Runner))
         {
             int firstScore = FirstKills - FirstFalls;
@@ -150,6 +161,7 @@ public class MatchState : NetworkBehaviour
         if (!CountdownTimer.IsRunning)
         {
             CountdownTimer = TickTimer.CreateFromSeconds(Runner, countdownSeconds);
+            RPC_Announce("Get ready!");
             return;
         }
 
@@ -235,6 +247,7 @@ public class MatchState : NetworkBehaviour
         FirstKills = FirstDeaths = SecondKills = SecondDeaths = 0;
         FirstFalls = SecondFalls = 0;
         FirstStocks = SecondStocks = stockCount;
+        tenSecondWarning = false;
 
         EndReason = MatchEndReason.None;
         MatchTimer = Mode == MatchMode.Time
@@ -259,7 +272,15 @@ public class MatchState : NetworkBehaviour
         MatchTimer = TickTimer.None;
         Phase = MatchPhase.Finished;
 
-        RPC_Announce(reason == MatchEndReason.PlayerLeft ? "Match Cancelled!" : "GAME!");
+        if (reason == MatchEndReason.PlayerLeft)
+        {
+            RPC_Announce("Match Cancelled!");
+            return;
+        }
+
+        //Time Matches end on "TIME", stock on "GAME"
+        RPC_Announce(reason == MatchEndReason.TimeLimit ? "Time!" : "GAME!");
+        RPC_Announce(winner == PlayerRef.None ? "Draw!" : $"P{winner.PlayerId} wins!");
     }
 
     public void ReportDeath(PlayerRef attacker, PlayerRef victim)

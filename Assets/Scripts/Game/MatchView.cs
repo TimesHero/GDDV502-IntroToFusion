@@ -23,6 +23,18 @@ public class MatchView : MonoBehaviour
     [SerializeField] private TMP_Text timerText;
     [SerializeField] private TMP_Text announceText;
     [SerializeField] private float announceSeconds = 2f;
+
+    [Header("Announcer Voice")]
+    [SerializeField] private AudioSource voice;
+    [SerializeField] private AudioClip getReadyClip;
+    [SerializeField] private AudioClip goClip;
+    [SerializeField] private AudioClip gameClip;
+    [SerializeField] private AudioClip timeClip;
+    [SerializeField] private AudioClip drawClip;
+    [SerializeField] private AudioClip p1WinsClip;
+    [SerializeField] private AudioClip p2WinsClip;
+    [SerializeField] private AudioClip tenSecondsClip;
+
     [SerializeField] private TMP_Text modeButtonText;
     [SerializeField] private string modeLabel = "Mode: ";
 
@@ -121,7 +133,10 @@ public class MatchView : MonoBehaviour
 
         if (announcements.Count > 0)
         {
-            announceText.text = announcements.Dequeue();
+            string message = announcements.Dequeue();
+            announceText.text = message;
+            PlayVoice(message);
+
             nextAnnounceTime = Time.time + announceSeconds;
         }
         else
@@ -135,6 +150,23 @@ public class MatchView : MonoBehaviour
         //ask host to flip this players ready. Host owns it.
         if (PlayerReady.Local != null)
             PlayerReady.Local.RPC_ToggleReady();
+    }
+    
+    private void PlayVoice(string message)
+    {
+        //picks clip that matches message
+        AudioClip clip = message switch
+        {
+            "Get Ready!" => getReadyClip,
+            "Go!" => goClip,
+            "Game!" => gameClip,
+            "Time!" => timeClip,
+            "Draw." => drawClip,
+            "P1 Wins!" => p1WinsClip,
+            "P2 Wins!" => p2WinsClip,
+            "10 Seconds Left!" => tenSecondsClip,
+            _ => null
+        };
     }
 
     private string ReadyLine()

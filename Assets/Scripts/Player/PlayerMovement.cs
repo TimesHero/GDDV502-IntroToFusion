@@ -13,6 +13,7 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private LayerMask groundMask;
 
     [Networked] private NetworkButtons PreviousButtons { get; set; }
+    [Networked] public int JumpCount { get; set; }
 
     private Rigidbody2D body2D;
     private BoxCollider2D hitbox;
@@ -52,7 +53,11 @@ public class PlayerMovement : NetworkBehaviour
         linearVelocity.x = Mathf.Clamp(networkInput.MoveX, -1f, 1f) * moveSpeed;
 
         if (jumpPressed && linearVelocity.y <= 0.1f && IsGrounded())
+        {
             linearVelocity.y = jumpForce;
+
+            if (HasStateAuthority) JumpCount++;
+        }
 
         body2D.linearVelocity = linearVelocity;
     }
