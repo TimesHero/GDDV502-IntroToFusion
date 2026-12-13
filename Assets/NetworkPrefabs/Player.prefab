@@ -479,6 +479,7 @@ GameObject:
   - component: {fileID: 6960413681230393942}
   - component: {fileID: 6078673213605436993}
   - component: {fileID: 3056692695947394310}
+  - component: {fileID: 2673301005759006865}
   m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
@@ -530,6 +531,7 @@ MonoBehaviour:
   - {fileID: 6960413681230393942}
   - {fileID: 6078673213605436993}
   - {fileID: 3056692695947394310}
+  - {fileID: 2673301005759006865}
   - {fileID: 2069016561694601492}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &921021294527437426
@@ -688,7 +690,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   invulnerableSeconds: 3
-  _Health: 0
+  baseKnockbackForce: 4
+  knockBackPerPercent: 0.08
+  baseHitstun: 0.25
+  hitstunPerPercent: 0.004
+  creditSeconds: 5
+  _Percent: 0
+  _KnockedOut:
+    RawValue: 0
   _Match: {fileID: 0}
 --- !u!114 &6078673213605436993
 MonoBehaviour:
@@ -724,6 +733,20 @@ MonoBehaviour:
   slotControllers:
   - {fileID: 9100000, guid: a8ae7feccbf88eb4bb47403545665be4, type: 2}
   - {fileID: 22100000, guid: 94394bec72b46c745a8f42baa8b813ee, type: 2}
+--- !u!114 &2673301005759006865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8527093666919548719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0e83ba6330e9a05ab08e5db5c38fc7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerReady
+  _IsReady:
+    RawValue: 0
 --- !u!1 &8961956182517636080
 GameObject:
   m_ObjectHideFlags: 0

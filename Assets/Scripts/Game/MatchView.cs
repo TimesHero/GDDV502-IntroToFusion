@@ -7,7 +7,14 @@ using UnityEngine.UI;
 public class MatchView : MonoBehaviour
 {
     [SerializeField] private MatchState match;
-    [SerializeField] private Button startMatchButton;
+
+    [SerializeField] private Button readyButton;
+    [SerializeField] private TMP_Text readyButtonText;
+    [SerializeField] private TMP_Text readyText;
+    
+    [SerializeField] private string readyLabel = "Ready?";
+    [SerializeField] private string cancelLabel = "Cancel Ready";
+
     [SerializeField] private Button modeButton;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private TMP_Text playerText;
@@ -16,21 +23,16 @@ public class MatchView : MonoBehaviour
     [SerializeField] private TMP_Text timerText;
     [SerializeField] private TMP_Text announceText;
     [SerializeField] private float announceSeconds = 2f;
+    [SerializeField] private TMP_Text modeButtonText;
+    [SerializeField] private string modeLabel = "Mode: ";
 
-    private TMP_Text modeButtonText;
     private readonly Queue<string> announcements = new();
     private float nextAnnounceTime;
 
     private void Awake()
     {
-        // Hook the button up in code so it can't come unwired in the scene.
-        startMatchButton.onClick.AddListener(StartMatch);
+        readyButton.gameObject.SetActive(false);
 
-        // Nobody can start a match until two players are connected.
-        startMatchButton.gameObject.SetActive(false);
-
-        modeButton.onClick.AddListener(ToggleMode);
-        modeButtonText = modeButton.GetComponentInChildren<TMP_Text>();
         modeButton.gameObject.SetActive(false);
 
         match.Announced += QueueAnnouncement;
@@ -75,7 +77,9 @@ public class MatchView : MonoBehaviour
 
             // A match is running, so clear old messages and keep the button hidden.
             statusText.text = "";
-            startMatchButton.gameObject.SetActive(false);
+            readyButton.gameObject.SetActive(false);
+            readyText.text = "";
+
             modeButton.gameObject.SetActive(false);
             return;
         }
@@ -83,7 +87,7 @@ public class MatchView : MonoBehaviour
         timerText.text = $"{match.Mode} - " + (match.Phase == MatchPhase.Waiting ? "Waiting..." : "Match Over");
 
         if (match.Phase == MatchPhase.Waiting)
-            statusText.text = "Waiting for 2 players and the Host.";
+            statusText.text = "Waiting for 2 players.";
         else if (match.EndReason == MatchEndReason.PlayerLeft)
             statusText.text = "Match cancelled. A player left.";
         else if (match.Winner == PlayerRef.None)
@@ -91,13 +95,18 @@ public class MatchView : MonoBehaviour
         else
             statusText.text = $"Winner: {match.Winner} - {match.EndReason}";
 
-        // Only the host can start a match, so only the host sees the button.
-        bool canStart = match.HasStateAuthority && match.FindPlayerPair(out _, out _);
-        startMatchButton.gameObject.SetActive(canStart);
+        //both players get ready button when 2 players are available
+        bool twoPlayers = PlayerReady.All.Count >= 2;
+        readyButton.gameObject.SetActive(twoPlayers && PlayerReady.Local != null);
+
+        if (PlayerReady.Local != null)
+            readyButtonText.text = PlayerReady.Local.IsReady ? cancelLabel : readyLabel;
+
+            readyText.text = twoPlayers ? ReadyLine() : "";
 
         //Only host can change rules, only host can see the mode button.
         modeButton.gameObject.SetActive(match.HasStateAuthority);
-        modeButtonText.text = $"Mode: {match.Mode}";
+        modeButtonText.text = modeLabel + match.Mode;
     }
 
     private void QueueAnnouncement (string message)
@@ -121,10 +130,30 @@ public class MatchView : MonoBehaviour
         }
     }
 
-    public void StartMatch()
+    public void ToggleReady()
     {
-        match.RequestStart();
-        startMatchButton.gameObject.SetActive(false);
+        //ask host to flip this players ready. Host owns it.
+        if (PlayerReady.Local != null)
+            PlayerReady.Local.RPC_ToggleReady();
+    }
+
+    private string ReadyLine()
+    {
+        string line = "";
+        foreach (PlayerReady player in PlayerReady.All)
+        {
+            string state = player.IsReady ? "Ready" : "Not Ready";
+            line += $"P{player.Object.InputAuthority.PlayerId}: {state}   ";
+        }
+
+        //Both Ready. Count down
+        if (match.CountdownTimer.IsRunning)
+        {
+            float remaining = match.CountdownTimer.RemainingTime(match.Runner) ?? 0f;
+            line += $"\nStarting in {Mathf.CeilToInt(remaining)}";
+        }
+
+        return line;
     }
 
     public void ToggleMode()

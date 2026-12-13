@@ -14,10 +14,12 @@ public class MatchState : NetworkBehaviour
     [SerializeField] private float durationInSeconds = 120f;
     [SerializeField] private BoxCollider2D blastZone;
     [SerializeField] private Transform respawnPoint;
+    [SerializeField, Min(1f)] private float countdownSeconds = 5f; 
     
     [Networked] public MatchPhase Phase { get; set; }
     [Networked] public MatchEndReason EndReason { get; set; }
     [Networked] public TickTimer MatchTimer { get; set; }
+    [Networked] public TickTimer CountdownTimer { get; set; }
 
     [Networked] public PlayerRef First { get; set; }
     [Networked] public PlayerRef Second { get; set; }
@@ -47,7 +49,7 @@ public class MatchState : NetworkBehaviour
     //MatchView listens, shows announcements on screen.
     public event System.Action<string> Announced;
 
-    private bool startRequested;
+    //private bool startRequested;
     public override void Spawned()
     {
         if (!HasStateAuthority) return;
@@ -59,6 +61,7 @@ public class MatchState : NetworkBehaviour
         First = Second = Winner = PlayerRef.None;
 
         MatchTimer = TickTimer.None;
+        CountdownTimer = TickTimer.None;
     }
 
     public override void FixedUpdateNetwork()
@@ -75,7 +78,7 @@ public class MatchState : NetworkBehaviour
             }
         }
 
-        bool start = startRequested;
+        /*bool start = startRequested;
         startRequested = false;
 
         if (Phase != MatchPhase.Playing)
@@ -83,6 +86,13 @@ public class MatchState : NetworkBehaviour
             if (start && FindPlayerPair(out PlayerHealth first, out PlayerHealth second))
                 BeginMatch(first, second);
 
+            return;
+        }*/
+
+        //between matches, countdown to next match
+        if (Phase != MatchPhase.Playing)
+        {
+            UpdateCountdown();
             return;
         }
 
@@ -105,11 +115,11 @@ public class MatchState : NetworkBehaviour
         }
     }
 
-    public void RequestStart()
+    /*public void RequestStart()
     {
         if (Object != null && Object.IsValid && HasStateAuthority)
             startRequested = true;
-    }
+    }*/
 
     public void ToggleMode()
     {
@@ -117,6 +127,44 @@ public class MatchState : NetworkBehaviour
         if (!HasStateAuthority || Phase == MatchPhase.Playing) return;
 
         Mode = Mode == MatchMode.Stock ? MatchMode.Time : MatchMode.Stock;
+
+        //if rules change, players need to ready up again
+        ClearReady();
+    }
+
+    private void UpdateCountdown()
+    {
+        bool bothReady = FindPlayerPair(out PlayerHealth first, out PlayerHealth second)
+            && first.GetComponent<PlayerReady>().IsReady
+            && second.GetComponent<PlayerReady>().IsReady;
+
+        //cancel when canceled or someone leaves
+        if(!bothReady)
+        {
+            CountdownTimer = TickTimer.None;
+            return;
+        }
+
+        //both ready, start countdown
+
+        if (!CountdownTimer.IsRunning)
+        {
+            CountdownTimer = TickTimer.CreateFromSeconds(Runner, countdownSeconds);
+            return;
+        }
+
+        if (!CountdownTimer.Expired(Runner)) return;
+
+        //Time Up. Clear Ready for next match.
+        CountdownTimer = TickTimer.None;
+        ClearReady();
+        BeginMatch(first, second);
+    }
+
+    private void ClearReady()
+    {
+        foreach (PlayerReady player in PlayerReady.All)
+            player.IsReady = false;
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -197,6 +245,8 @@ public class MatchState : NetworkBehaviour
         second.ResetForMatch();
 
         Phase = MatchPhase.Playing;
+
+        RPC_Announce("GO!");
     }
 
     private void FinishMatch(PlayerRef winner, MatchEndReason reason)
