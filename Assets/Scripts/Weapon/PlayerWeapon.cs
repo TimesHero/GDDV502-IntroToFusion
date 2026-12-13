@@ -7,6 +7,7 @@ using UnityEngine;
 public class PlayerWeapon : NetworkBehaviour
 {
     [SerializeField] private Transform weaponPivot;
+    [SerializeField] private SpriteRenderer weaponSprite;
     [SerializeField] private ShotTracerView tracerView;
     [SerializeField] private LayerMask shotMask;
     [SerializeField, Range(0.1f, 50f)] private float range = 15f;
@@ -92,6 +93,9 @@ public class PlayerWeapon : NetworkBehaviour
     public override void Render()
     {
         weaponPivot.localRotation = Quaternion.Euler(0, 0, AimDegrees);
+        //flip gun like sprite flips when aiming
+        if(weaponSprite != null)
+            weaponSprite.flipY = Mathf.Abs(AimDegrees) > 90f;
     }
 
     public void ResetForMatch()
